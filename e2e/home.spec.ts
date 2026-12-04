@@ -171,3 +171,24 @@ test("the short share page gives link previewers the card and sends people on", 
   await page.goto("/s?ref=wa-share&s=6");
   await expect(page).toHaveURL(/\/\?ref=wa-share$/);
 });
+
+test("design pictures load straight from Blob, never through the image optimiser", async ({
+  page,
+}) => {
+  // 4 Dec 2026: the optimiser's monthly allowance ran out (402), and the vote showed no
+  // pictures. next.config.ts sets images.unoptimized, so no page asks /_next/image.
+  const optimiser: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/_next/image")) optimiser.push(r.url());
+  });
+  for (const path of ["/", "/collection/eiteen", "/collection/g-tas", "/vote"]) {
+    await page.goto(path);
+    const srcs = await page
+      .locator("img")
+      .evaluateAll((els) =>
+        els.map((e) => (e as HTMLImageElement).currentSrc || (e as HTMLImageElement).src),
+      );
+    for (const src of srcs) expect(src, `${path}: ${src}`).not.toContain("/_next/image");
+  }
+  expect(optimiser).toEqual([]);
+});

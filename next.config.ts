@@ -38,6 +38,12 @@ const nextConfig: NextConfig = {
   images: {
     // Display images live in Vercel Blob (section 4 of CLAUDE.md); the archive never enters git.
     remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
+    // Served straight from Blob, never through Vercel's image optimiser (4 Dec 2026): the
+    // Hobby plan's monthly optimiser allowance ran out and every /_next/image request got
+    // 402 Payment Required, so the vote's swipe cards showed no pictures. Ingest already
+    // stores web-ready WebP (1600 px, about 100 KB, plus 480 px thumbnails), so nothing is
+    // lost, and there is no allowance left to run out.
+    unoptimized: true,
   },
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
